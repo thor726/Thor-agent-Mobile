@@ -109,6 +109,9 @@ fun MainScaffold(
             composable("skillhub") {
                 SkillHubScreen(nav)
             }
+            composable(ThorRoute.Remote.path) {
+                com.thoragent.app.ui.remote.RemoteScreen(nav)
+            }
             composable(ThorRoute.Terminal.path) {
                 TerminalScreen(nav)
             }
@@ -138,6 +141,7 @@ fun MainScaffold(
 enum class ThorRoute(val path: String, val label: String, val icon: ImageVector) {
     Chat("chat", "Chat AI", ThorIcons.Chat),
     Files("files", "Berkas", ThorIcons.Folder),
+    Remote("remote", "Komputer", ThorIcons.Cloud),
     Terminal("terminal", "Terminal", ThorIcons.Terminal),
     Settings("settings", "Setelan", ThorIcons.Settings);
 }

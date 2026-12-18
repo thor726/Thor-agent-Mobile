@@ -16,8 +16,8 @@ android {
         applicationId = "com.thoragent.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 14
-        versionName = "0.11.0-thor-mobile"
+        versionCode = 15
+        versionName = "0.12.0-thor-mobile"
     }
 
     // Kunci rilis dibaca dari keystore.properties (TIDAK di-commit). Kalau berkas

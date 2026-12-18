@@ -6,14 +6,21 @@ OpenAI-compatible lain tetap bisa), daftar model diambil live dari
 provider terpilih, saldo ThorHub terbaca di Pengaturan Provider, tema
 hitam aksen lime ala ThorHub.
 
-**Versi 0.11.0-thor-mobile.** Unduh APK dari
+**Versi 0.12.0-thor-mobile.** Unduh APK dari
 [Releases](https://github.com/thor726/Thor-agent-Mobile/releases),
 pasang (izinkan sideload bila diminta), buka Pengaturan Provider,
 pilih preset ThorHub, isi API key ThorHub milikmu sendiri (tersimpan
 terenkripsi Android Keystore), tekan ikon bintang untuk memuat daftar
 model live, pilih model, lalu chat. Tombol "Lihat Saldo" menampilkan
-sisa kuota token ThorHub. Koneksi pairing ke Thor di komputer belum
-tersedia di versi ini — aplikasi berjalan mandiri di HP.
+sisa kuota token ThorHub.
+
+**Tab Komputer (v0.12.0)** — pairing ke Thor di komputer tanpa relay:
+masukkan alamat gateway (LAN/Tailscale, port bawaan 9120) + token sesi,
+atau tempel kode `thor://pair?url=...&token=...`. Dari HP bisa melihat
+sesi di komputer, chat remote streaming, dan mengganti model/provider
+yang diatur di komputer (provider bebas, ThorHub satu opsi). Token
+tersimpan terenkripsi Keystore. Batas jujur: belum ada notifikasi push
+relay dan belum scan kamera QR — itu tahap berikutnya.
 
 ---
 
@@ -46,7 +53,7 @@ tersedia di versi ini — aplikasi berjalan mandiri di HP.
 | | |
 |---|---|
 | Paket | `com.thoragent.app` (debug: `.debug`) |
-| Versi | 0.11.0-thor-mobile |
+| Versi | 0.12.0-thor-mobile |
 | Bahasa UI | Indonesia |
 | minSdk / targetSdk | 29 (Android 10) / 36 (Android 16) |
 | Stack | Kotlin · Jetpack Compose (Material 3) · Coroutines/Flow · Room · DataStore · OkHttp SSE · libsu 6.0.0 · WorkManager · Foreground Service |

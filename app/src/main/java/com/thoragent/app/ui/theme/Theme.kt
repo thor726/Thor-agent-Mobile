@@ -20,7 +20,7 @@ data class ThorSkin(
 
 val SKINS = mapOf(
     "thor" to ThorSkin(
-        id = "thor", label = "Thor (emas klasik)",
+        id = "thor", label = "ThorHub (hitam lime)",
         primary = ThorGold, secondary = ThorAmber,
         bg = ThorBg, surface = ThorSurface, surfaceHigh = ThorSurfaceHigh
     ),

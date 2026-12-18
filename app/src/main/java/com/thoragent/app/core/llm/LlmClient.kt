@@ -88,6 +88,8 @@ class LlmClient(private val ok: OkHttpClient) {
                 val req = Request.Builder()
                     .url("${baseUrl.trimEnd('/')}/models")
                     .header("Authorization", "Bearer $apiKey")
+            .header("User-Agent", "Thor-Agent")
+                    .header("User-Agent", "Thor-Agent")
                     .get()
                     .build()
                 ok.newCall(req).execute().use { resp ->

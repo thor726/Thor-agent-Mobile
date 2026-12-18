@@ -62,6 +62,8 @@ fun ProviderScreen(nav: NavHostController) {
     val testResult by vm.testResult.collectAsState()
     val busy by vm.busy.collectAsState()
     val liveModels by vm.liveModels.collectAsState()
+    val balance by vm.balance.collectAsState()
+    val balanceMsg by vm.balanceMsg.collectAsState()
     var showModelPicker by androidx.compose.runtime.remember {
         androidx.compose.runtime.mutableStateOf(false)
     }
@@ -90,7 +92,7 @@ fun ProviderScreen(nav: NavHostController) {
         ) {
             item {
                 Text(
-                    "Semua provider OpenAI-compatible: OpenRouter, OpenAI, Anthropic-compatible, " +
+                    "ThorHub paling atas, lalu semua provider OpenAI-compatible lain: OpenRouter, OpenAI, " +
                         "atau server lokal Anda (mis. LM Studio di http://192.168.1.10:1234/v1).",
                     style = MaterialTheme.typography.bodySmall,
                     color = ThorTextSecondary
@@ -219,6 +221,28 @@ fun ProviderScreen(nav: NavHostController) {
                                 )
                             }
                         )
+
+                        if (com.thoragent.app.core.provider.ThorHub.isThorHub(edit.baseUrl)) {
+                            Card(Modifier.fillMaxWidth()) {
+                                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text("Saldo ThorHub", style = MaterialTheme.typography.titleSmall, color = ThorGold)
+                                    balance?.lines()?.forEach { line ->
+                                        Text(line, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    balanceMsg?.let {
+                                        Text(it, style = MaterialTheme.typography.bodySmall, color = ThorTextSecondary)
+                                    }
+                                    OutlinedButton(onClick = { vm.refreshBalance() }) {
+                                        Text("Lihat Saldo")
+                                    }
+                                    Text(
+                                        "Top-up: " + com.thoragent.app.core.provider.ThorHub.TOPUP_URL,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = ThorTextSecondary
+                                    )
+                                }
+                            }
+                        }
 
                         Text("Temperature: ${"%.2f".format(edit.temperature)}", style = MaterialTheme.typography.labelMedium)
                         Text(

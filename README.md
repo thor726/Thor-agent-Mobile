@@ -1,10 +1,21 @@
-# ⚡ Thor Agent Mobile — Android Native (Kotlin)
+# ⚡ Thor Agent Mobile — Android
 
-Aplikasi Android native yang membawa **Thor Agent** ke ponsel Anda —
-agent pribadi otonom seperti Gemini versi pro: bisa membaca/menulis/mengedit
-berkas, menjalankan terminal, mengunduh repo GitHub, menjelajah web, dan
-memakai skill **cara pengerjaan & penyelesaian tugas** dari repo sumber:
-**https://github.com/dwisetyabudi15581/Thor-agent.git**
+Aplikasi Android Thor Agent: chat agent di HP, pilihan provider
+(**ThorHub** paling atas di https://llm.thormarket.site/v1, provider
+OpenAI-compatible lain tetap bisa), daftar model diambil live dari
+provider terpilih, saldo ThorHub terbaca di Pengaturan Provider, tema
+hitam aksen lime ala ThorHub.
+
+**Versi 0.11.0-thor-mobile.** Unduh APK dari
+[Releases](https://github.com/thor726/Thor-agent-Mobile/releases),
+pasang (izinkan sideload bila diminta), buka Pengaturan Provider,
+pilih preset ThorHub, isi API key ThorHub milikmu sendiri (tersimpan
+terenkripsi Android Keystore), tekan ikon bintang untuk memuat daftar
+model live, pilih model, lalu chat. Tombol "Lihat Saldo" menampilkan
+sisa kuota token ThorHub. Koneksi pairing ke Thor di komputer belum
+tersedia di versi ini — aplikasi berjalan mandiri di HP.
+
+---
 
 > **v0.7.0 — UX REDESIGN: NAVIGASI 4 TAB + SETELAN (PROGRESSIVE DISCLOSURE) + TYPOGRAPHY ROMBAK.**
 > NavigationBar ramping jadi 4 tab berlabel bahasa manusia — **[Chat AI]
@@ -35,11 +46,11 @@ memakai skill **cara pengerjaan & penyelesaian tugas** dari repo sumber:
 | | |
 |---|---|
 | Paket | `com.thoragent.app` (debug: `.debug`) |
-| Versi | 0.7.0-thor-mobile |
+| Versi | 0.11.0-thor-mobile |
 | Bahasa UI | Indonesia |
 | minSdk / targetSdk | 29 (Android 10) / 36 (Android 16) |
 | Stack | Kotlin · Jetpack Compose (Material 3) · Coroutines/Flow · Room · DataStore · OkHttp SSE · libsu 6.0.0 · WorkManager · Foreground Service |
-| Tema | Gelap + emas Thor (`#FFD700` / `#FFBF00` — dari `ui-tui/src/theme.ts` repo) |
+| Tema | Hitam + lime ThorHub (`#0A0A0A` / `#A3E635`) |
 
 ## Fitur
 

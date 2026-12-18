@@ -3,8 +3,12 @@ name: Build APK
 on:
   push:
     branches: [ main ]
+    tags: [ 'v*' ]
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -34,17 +38,27 @@ jobs:
 
       - name: Rename artifacts
         run: |
-          cp app/build/outputs/apk/release/app-release.apk ThorAgentMobile-v0.5.0-release.apk
-          cp app/build/outputs/apk/debug/app-debug.apk ThorAgentMobile-v0.5.0-debug.apk
+          cp app/build/outputs/apk/release/app-release.apk ThorAgentMobile-release.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ThorAgentMobile-debug.apk
 
       - name: Upload APK release
         uses: actions/upload-artifact@v4
         with:
-          name: ThorAgentMobile-v0.5.0-release
-          path: ThorAgentMobile-v0.5.0-release.apk
+          name: ThorAgentMobile-release
+          path: ThorAgentMobile-release.apk
 
       - name: Upload APK debug
         uses: actions/upload-artifact@v4
         with:
-          name: ThorAgentMobile-v0.5.0-debug
-          path: ThorAgentMobile-v0.5.0-debug.apk
+          name: ThorAgentMobile-debug
+          path: ThorAgentMobile-debug.apk
+
+      - name: Publish release APK (tag only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" ThorAgentMobile-release.apk \
+            --title "Thor Agent Mobile $GITHUB_REF_NAME" \
+            --notes "APK Android Thor Agent Mobile. Preset ThorHub, daftar model live, saldo ThorHub, tema hitam-lime. Ditandatangani debug key untuk sideload bila keystore rilis tidak tersedia di CI." \
+          || gh release upload "$GITHUB_REF_NAME" ThorAgentMobile-release.apk --clobber

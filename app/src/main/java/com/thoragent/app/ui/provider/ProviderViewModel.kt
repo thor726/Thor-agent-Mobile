@@ -46,6 +46,12 @@ class ProviderViewModel(app: Application) : AndroidViewModel(app) {
     private val _liveModels = MutableStateFlow<List<String>>(emptyList())
     val liveModels: StateFlow<List<String>> = _liveModels.asStateFlow()
 
+    private val _balance = MutableStateFlow<com.thoragent.app.core.provider.ThorHub.Balance?>(null)
+    val balance: StateFlow<com.thoragent.app.core.provider.ThorHub.Balance?> = _balance.asStateFlow()
+
+    private val _balanceMsg = MutableStateFlow<String?>(null)
+    val balanceMsg: StateFlow<String?> = _balanceMsg.asStateFlow()
+
     fun newProfile() {
         _edit.value = EditState(setDefault = profiles.value.isEmpty())
         _testResult.value = null
@@ -91,6 +97,27 @@ class ProviderViewModel(app: Application) : AndroidViewModel(app) {
             val savedKey = e.editingId?.let { rt.providers.get(it)?.apiKey } ?: ""
             val key = e.apiKey.ifBlank { savedKey }
             _liveModels.value = rt.modelCatalog.fetchLiveModels(e.baseUrl, key)
+        }
+    }
+
+    /** Baca saldo ThorHub untuk formulir saat ini (key field atau tersimpan). */
+    fun refreshBalance() {
+        val e = _edit.value
+        if (!com.thoragent.app.core.provider.ThorHub.isThorHub(e.baseUrl)) {
+            _balance.value = null; _balanceMsg.value = null; return
+        }
+        viewModelScope.launch {
+            val savedKey = e.editingId?.let { rt.providers.get(it)?.apiKey } ?: ""
+            val key = e.apiKey.ifBlank { savedKey }
+            if (key.isBlank()) {
+                _balance.value = null
+                _balanceMsg.value = "Isi API key ThorHub dulu untuk melihat saldo."
+                return@launch
+            }
+            val b = com.thoragent.app.core.provider.ThorHub.fetchBalance(rt.ok, key)
+            _balance.value = b
+            _balanceMsg.value = if (b == null)
+                "Saldo belum terbaca — periksa API key ThorHub Anda." else null
         }
     }
 

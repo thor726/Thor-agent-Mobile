@@ -171,6 +171,7 @@ class ModelCatalog(
                 val req = Request.Builder()
                     .url("${baseUrl.trimEnd('/')}/models")
                     .header("Authorization", "Bearer $apiKey")
+                    .header("User-Agent", ThorHub.USER_AGENT)
                     .get()
                     .build()
                 ok.newCall(req).execute().use { resp ->
@@ -194,6 +195,7 @@ class ModelCatalog(
         data class ProviderPreset(val label: String, val baseUrl: String)
 
         val PRESETS = listOf(
+            ProviderPreset(ThorHub.LABEL, ThorHub.BASE_URL),
             ProviderPreset("OpenRouter", "https://openrouter.ai/api/v1"),
             ProviderPreset("OpenAI", "https://api.openai.com/v1"),
             ProviderPreset("Groq", "https://api.groq.com/openai/v1"),

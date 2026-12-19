@@ -20,13 +20,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -46,6 +46,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import com.thoragent.app.core.provider.ModelCatalog
+import com.thoragent.app.core.provider.ProviderLevel
+import com.thoragent.app.core.provider.ProviderLevels
 import com.thoragent.app.ui.icons.ThorIcons
 import com.thoragent.app.ui.theme.ThorAmber
 import com.thoragent.app.ui.theme.ThorErr
@@ -133,7 +135,9 @@ fun ProviderScreen(nav: NavHostController) {
                                 style = MaterialTheme.typography.bodySmall, color = ThorTextSecondary
                             )
                             Text(
-                                "temp=${p.temperature} · max=${p.maxTokens} · ${if (p.streaming) "streaming" else "non-stream"}",
+                                "Kreativitas ${ProviderLevels.temperatureLevel(p.temperature).label} · " +
+                                    "Panjang balasan ${ProviderLevels.maxTokensLevel(p.maxTokens).label} · " +
+                                    if (p.streaming) "streaming" else "non-stream",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = ThorTextSecondary
                             )
@@ -244,33 +248,30 @@ fun ProviderScreen(nav: NavHostController) {
                             }
                         }
 
-                        Text("Temperature: ${"%.2f".format(edit.temperature)}", style = MaterialTheme.typography.labelMedium)
+                        Text("Kreativitas jawaban", style = MaterialTheme.typography.labelMedium)
                         Text(
-                            "Kreativitas jawaban: 0–0.3 = tepat & konsisten (tugas teknis, " +
-                                "edit kode) · 0.7–1.0 = seimbang (default) · >1.0 = sangat " +
-                                "kreatif tapi sering melenceng. Tidak mengubah biaya token.",
+                            "Low tepat dan konsisten, Medium seimbang, High lebih kreatif.",
                             style = MaterialTheme.typography.labelSmall,
                             color = ThorTextSecondary
                         )
-                        Slider(
-                            value = edit.temperature.toFloat(),
-                            onValueChange = { v -> vm.updateEdit { it.copy(temperature = v.toDouble()) } },
-                            valueRange = 0f..2f,
-                            steps = 20
+                        ProviderLevelPicker(
+                            selected = ProviderLevels.temperatureLevel(edit.temperature),
+                            onPick = { level ->
+                                vm.updateEdit { it.copy(temperature = ProviderLevels.temperature(level)) }
+                            }
                         )
-                        Text("Max tokens: ${edit.maxTokens}", style = MaterialTheme.typography.labelMedium)
+                        Text("Panjang balasan", style = MaterialTheme.typography.labelMedium)
                         Text(
-                            "Batas panjang balasan per turn — ini PENJAGA DOMPET: " +
-                                "angka kecil = balasan pendek = token terpotong sedikit; " +
-                                "agent berhenti otomatis sebelum membengkak. 4096 aman untuk " +
-                                "chat biasa; 8192+ untuk tugas panjang (kode/multi-file).",
+                            "Low hemat, Medium seimbang, High untuk tugas panjang. " +
+                                "Pilihan ini menjaga balasan tidak membengkak.",
                             style = MaterialTheme.typography.labelSmall,
                             color = ThorTextSecondary
                         )
-                        Slider(
-                            value = edit.maxTokens.toFloat(),
-                            onValueChange = { v -> vm.updateEdit { it.copy(maxTokens = v.toInt()) } },
-                            valueRange = 256f..32768f
+                        ProviderLevelPicker(
+                            selected = ProviderLevels.maxTokensLevel(edit.maxTokens),
+                            onPick = { level ->
+                                vm.updateEdit { it.copy(maxTokens = ProviderLevels.maxTokens(level)) }
+                            }
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("Streaming (SSE)", Modifier.weight(1f))
@@ -392,6 +393,26 @@ private fun PickRow(id: String, desc: String, highlight: Boolean, onPick: (Strin
             if (desc.isNotBlank()) {
                 Text(desc, style = MaterialTheme.typography.labelSmall, color = ThorTextSecondary, maxLines = 2)
             }
+        }
+    }
+}
+
+@Composable
+private fun ProviderLevelPicker(
+    selected: ProviderLevel,
+    onPick: (ProviderLevel) -> Unit
+) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        ProviderLevel.entries.forEach { level ->
+            FilterChip(
+                selected = selected == level,
+                onClick = { onPick(level) },
+                label = { Text(level.label) },
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }

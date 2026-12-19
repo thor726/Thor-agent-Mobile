@@ -3,6 +3,7 @@ package com.thoragent.app.ui.provider
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.thoragent.app.core.provider.ProviderLevels
 import com.thoragent.app.data.db.ProviderProfileEntity
 import com.thoragent.app.runtime.ThorRuntime
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,8 +21,8 @@ data class EditState(
     val baseUrl: String = "",
     val apiKey: String = "",       // kosong saat edit = pertahankan yang tersimpan
     val model: String = "",
-    val temperature: Double = 0.7,
-    val maxTokens: Int = 4096,
+    val temperature: Double = ProviderLevels.temperature(ProviderLevels.DEFAULT),
+    val maxTokens: Int = ProviderLevels.maxTokens(ProviderLevels.DEFAULT),
     val streaming: Boolean = true,
     val setDefault: Boolean = true
 )
@@ -64,8 +65,8 @@ class ProviderViewModel(app: Application) : AndroidViewModel(app) {
             baseUrl = p.baseUrl,
             apiKey = "", // jangan tampilkan key tersimpan
             model = p.model,
-            temperature = p.temperature,
-            maxTokens = p.maxTokens,
+            temperature = ProviderLevels.normalizedTemperature(p.temperature),
+            maxTokens = ProviderLevels.normalizedMaxTokens(p.maxTokens),
             streaming = p.streaming,
             setDefault = p.isDefault
         )
@@ -131,8 +132,8 @@ class ProviderViewModel(app: Application) : AndroidViewModel(app) {
                 baseUrl = e.baseUrl,
                 apiKeyPlain = e.apiKey,
                 model = e.model,
-                temperature = e.temperature,
-                maxTokens = e.maxTokens,
+                temperature = ProviderLevels.normalizedTemperature(e.temperature),
+                maxTokens = ProviderLevels.normalizedMaxTokens(e.maxTokens),
                 streaming = e.streaming,
                 setDefault = e.setDefault
             )

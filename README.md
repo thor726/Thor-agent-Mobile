@@ -6,7 +6,7 @@ OpenAI-compatible lain tetap bisa), daftar model diambil live dari
 provider terpilih, saldo ThorHub terbaca di Pengaturan Provider, tema
 hitam aksen lime ala ThorHub.
 
-**Versi 0.13.0-thor-mobile.** Unduh APK dari
+**Versi 0.13.2-thor-mobile.** Unduh APK dari
 [Releases](https://github.com/thor726/Thor-agent-Mobile/releases),
 pasang (izinkan sideload bila diminta), buka Pengaturan Provider,
 pilih preset ThorHub, isi API key ThorHub milikmu sendiri (tersimpan
@@ -68,7 +68,7 @@ build tanpa file tetap hijau.
 | | |
 |---|---|
 | Paket | `com.thoragent.app` (debug: `.debug`) |
-| Versi | 0.13.0-thor-mobile |
+| Versi | 0.13.2-thor-mobile |
 | Bahasa UI | Indonesia |
 | minSdk / targetSdk | 29 (Android 10) / 36 (Android 16) |
 | Stack | Kotlin · Jetpack Compose (Material 3) · Coroutines/Flow · Room · DataStore · OkHttp SSE · libsu 6.0.0 · WorkManager · Foreground Service |
@@ -140,7 +140,8 @@ build tanpa file tetap hijau.
 11. **Pengaturan Provider** — profil LLM kustom OpenAI-compatible:
     preset cepat (OpenRouter, OpenAI, Groq, Z.ai, LM Studio, Ollama),
     Base URL, API Key (terenkripsi **Android Keystore AES/GCM**), model
-    (`auto` atau pilih dari katalog/hidup), temperature, max tokens,
+    (`auto` atau pilih dari katalog/hidup), kreativitas dan panjang
+    balasan Low/Medium/High (Medium bawaan aman),
     streaming, uji koneksi.
 12. **Akses berkas** — MANAGE_EXTERNAL_STORAGE + SAF, penjelajah berkas,
     pratinjau teks, pemilih CWD.

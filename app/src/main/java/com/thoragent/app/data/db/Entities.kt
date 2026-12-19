@@ -39,7 +39,7 @@ data class ProviderProfileEntity(
     val apiKeyCipher: String, // AES/GCM AndroidKeyStore
     val model: String,
     val temperature: Double = 0.7,
-    val maxTokens: Int = 4096,
+    val maxTokens: Int = 8192,
     val streaming: Boolean = true,
     val isDefault: Boolean = false,
     val createdAt: Long = System.currentTimeMillis()

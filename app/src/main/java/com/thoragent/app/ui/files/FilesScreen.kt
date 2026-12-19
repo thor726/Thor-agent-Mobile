@@ -1,8 +1,5 @@
 package com.thoragent.app.ui.files
 
-import android.content.Intent
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,12 +18,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -40,6 +35,14 @@ import com.thoragent.app.ui.theme.ThorErr
 import com.thoragent.app.ui.theme.ThorGold
 import com.thoragent.app.ui.theme.ThorTextSecondary
 
+/**
+ * Folder kerja — layar sederhana (pengganti tab Berkas lama yang penuh
+ * istilah teknis SAF/CWD/All-Files-Access).
+ *
+ * Pengguna cukup: lihat folder, ketuk untuk masuk, lalu
+ * "Pakai folder ini untuk chat". Tombol izin hanya tampil bila izin
+ * memang belum diberikan; bila sudah aktif tidak ada tombol apa pun.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FilesScreen(nav: NavHostController) {
@@ -47,15 +50,8 @@ fun FilesScreen(nav: NavHostController) {
     val ui by vm.ui.collectAsState()
     val context = LocalContext.current
 
-    val safLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocumentTree()
-    ) { uri ->
-        uri?.let { vm.attachSafTree(it) }
-    }
-
-    // Refresh status izin tiap kali layar AKTIF kembali (bukan sekali di
-    // LaunchedEffect pertama): user memberi izin di layar Pengaturan lalu
-    // kembali — tanpa ini status "belum aktif" menempel padahal izin sudah ada.
+    // Refresh status izin tiap kali layar aktif kembali (user memberi
+    // izin di Pengaturan Android lalu kembali ke sini).
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
@@ -68,9 +64,16 @@ fun FilesScreen(nav: NavHostController) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Berkas — ${ui.dirTitle}") },
+                title = { Text("Folder kerja") },
+                navigationIcon = {
+                    IconButton(onClick = { nav.popBackStack() }) {
+                        Icon(ThorIcons.ArrowBack, "Kembali")
+                    }
+                },
                 actions = {
-                    IconButton(onClick = { vm.up() }) { Icon(ThorIcons.ArrowUpward, "Naik", tint = ThorGold) }
+                    IconButton(onClick = { vm.up() }) {
+                        Icon(ThorIcons.ArrowUpward, "Folder di atasnya", tint = ThorGold)
+                    }
                 }
             )
         }
@@ -83,37 +86,31 @@ fun FilesScreen(nav: NavHostController) {
             item {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Akses berkas gaya Termux", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            if (ui.allFilesGranted) "All-Files-Access: AKTIF ✓" else "All-Files-Access: belum aktif",
-                            color = if (ui.allFilesGranted) MaterialTheme.colorScheme.primary else ThorErr
+                            "Folder yang sedang dibuka: ${ui.dirTitle}",
+                            style = MaterialTheme.typography.bodyMedium
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(
-                                onClick = {
-                                    vm.requestAllFilesIntent()?.let {
-                                        context.startActivity(it)
-                                    } ?: run {
-                                        // API < 30: langsung jelajah /sdcard
-                                        vm.browseDir("/sdcard")
-                                    }
-                                }
-                            ) { Text("Minta Akses Semua Berkas") }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = { safLauncher.launch(null) }) {
-                                Icon(ThorIcons.FolderOpen, null, tint = ThorGold)
-                                Text("Pilih folder (SAF)")
-                            }
-                        }
                         Text(
-                            "CWD aktif (untuk chat & terminal): ${ui.cwd}",
-                            style = MaterialTheme.typography.labelSmall,
+                            "Folder kerja chat sekarang: ${ui.cwd}",
+                            style = MaterialTheme.typography.bodySmall,
                             color = ThorTextSecondary
                         )
-                        OutlinedButton(onClick = { vm.setCurrentDirAsCwd() }) {
-                            Text("Jadikan direktori ini CWD")
+                        if (!ui.allFilesGranted) {
+                            Text(
+                                "Thor belum diizinkan membaca berkas HP. " +
+                                    "Izinkan supaya folder bisa dibuka.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ThorTextSecondary
+                            )
+                            Button(onClick = {
+                                vm.requestAllFilesIntent()?.let { context.startActivity(it) }
+                                    ?: vm.browseDir("/sdcard")
+                            }) { Text("Izinkan akses berkas") }
                         }
+                        Button(
+                            onClick = { vm.setCurrentDirAsCwd() },
+                            enabled = ui.dirTitle.startsWith("/")
+                        ) { Text("Pakai folder ini untuk chat") }
                     }
                 }
             }
@@ -164,7 +161,7 @@ fun FilesScreen(nav: NavHostController) {
                         Column(Modifier.weight(1f)) {
                             Text(row.name, fontWeight = if (row.isDir) FontWeight.SemiBold else FontWeight.Normal)
                             if (!row.isDir) {
-                                Text("${row.size / 1024} KB · ${row.path}", style = MaterialTheme.typography.labelSmall, color = ThorTextSecondary, maxLines = 1)
+                                Text("${row.size / 1024} KB", style = MaterialTheme.typography.labelSmall, color = ThorTextSecondary, maxLines = 1)
                             }
                         }
                     }

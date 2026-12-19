@@ -215,7 +215,7 @@ class AgentCore(
                         // Throwable, bukan hanya Exception: OutOfMemoryError /
                         // StackOverflowError dari output perintah raksasa juga
                         // harus jadi hasil tool, bukan force close.
-                        "{\"ok\":false,\"error\":${jsonEscape(t.message ?: t::class.simpleName ?: "eksekusi gagal")}}"
+                        "{\"ok\":false,\"error\":${jsonEscape(com.thoragent.app.core.diag.FriendlyError.message(t, "Tool ${tc.name}"))}}"
                     }
                 } else {
                     "{\"ok\":false,\"error\":\"pengguna menolak eksekusi perintah\"}"

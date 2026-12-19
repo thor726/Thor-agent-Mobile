@@ -101,9 +101,9 @@ fun MainScaffold(
                     onOpenDrawer = onOpenDrawer
                 )
             }
-            // v0.9.0: Berkas naik jadi tab utama (jejer Terminal);
-            // SkillHub turun ke Setelan → Lanjutan (rute tetap "skillhub").
-            composable(ThorRoute.Files.path) {
+            // Berkas & Terminal bukan tab utama lagi (membingungkan);
+            // rutenya tetap hidup, dibuka dari Setelan → Lanjutan.
+            composable("files") {
                 com.thoragent.app.ui.files.FilesScreen(nav)
             }
             composable("skillhub") {
@@ -112,15 +112,11 @@ fun MainScaffold(
             composable(ThorRoute.Remote.path) {
                 com.thoragent.app.ui.remote.RemoteScreen(nav)
             }
-            composable(ThorRoute.Terminal.path) {
+            composable("terminal") {
                 TerminalScreen(nav)
             }
-            composable(ThorRoute.Settings.path) {
-                // Pusat pengaturan hasil re-strukturisasi; seluruh fitur
-                // teknis dibuka dari sini (progressive disclosure dua
-                // tingkat: seksi "Agent" dan seksi "Lanjutan").
-                com.thoragent.app.ui.settings.SettingsScreen(nav)
-            }
+            // Rute "provider" & "settings" didaftarkan sekali di
+            // extraDestinations MainActivity (tab menunjuk ke sana).
             // Rute non-tab (commands/root/provider): dibuka dari
             // Setelan → "Lanjutan"; tetap terdaftar agar deep-link &
             // aksi lama tetap berfungsi.
@@ -140,9 +136,8 @@ fun MainScaffold(
  */
 enum class ThorRoute(val path: String, val label: String, val icon: ImageVector) {
     Chat("chat", "Chat AI", ThorIcons.Chat),
-    Files("files", "Berkas", ThorIcons.Folder),
     Remote("remote", "Komputer", ThorIcons.Cloud),
-    Terminal("terminal", "Terminal", ThorIcons.Terminal),
+    Provider("provider", "Provider", ThorIcons.Key),
     Settings("settings", "Setelan", ThorIcons.Settings);
 }
 

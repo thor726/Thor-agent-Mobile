@@ -6,13 +6,17 @@ OpenAI-compatible lain tetap bisa), daftar model diambil live dari
 provider terpilih, saldo ThorHub terbaca di Pengaturan Provider, tema
 hitam aksen lime ala ThorHub.
 
-**Versi 0.13.2-thor-mobile.** Unduh APK dari
+**Versi 0.14.0-thor-mobile.** Empat tab sederhana: **Chat AI ·
+Komputer · Provider · Setelan**. Unduh APK dari
 [Releases](https://github.com/thor726/Thor-agent-Mobile/releases),
-pasang (izinkan sideload bila diminta), buka Pengaturan Provider,
-pilih preset ThorHub, isi API key ThorHub milikmu sendiri (tersimpan
-terenkripsi Android Keystore), tekan ikon bintang untuk memuat daftar
-model live, pilih model, lalu chat. Tombol "Lihat Saldo" menampilkan
-sisa kuota token ThorHub.
+pasang (izinkan sideload bila diminta), buka tab Provider, ketuk
+"Tambah provider", pilih providernya (ThorHub, provider lain, atau
+Custom provider dengan alamat server sendiri), isi API key milikmu
+sendiri (tersimpan terenkripsi Android Keystore), ketuk "Pilih model"
+untuk memuat daftar model live provider itu, atur Kreativitas dan
+Panjang balasan (Low/Medium/High), Simpan, lalu chat. Saldo ThorHub
+terbaca di form ThorHub. Folder kerja dan Terminal ada di
+Setelan → Lanjutan.
 
 **Tab Komputer (v0.12.0)** — pairing ke Thor di komputer tanpa relay:
 masukkan alamat gateway (LAN/Tailscale, port bawaan 9120) + token sesi,
@@ -68,7 +72,7 @@ build tanpa file tetap hijau.
 | | |
 |---|---|
 | Paket | `com.thoragent.app` (debug: `.debug`) |
-| Versi | 0.13.2-thor-mobile |
+| Versi | 0.14.0-thor-mobile |
 | Bahasa UI | Indonesia |
 | minSdk / targetSdk | 29 (Android 10) / 36 (Android 16) |
 | Stack | Kotlin · Jetpack Compose (Material 3) · Coroutines/Flow · Room · DataStore · OkHttp SSE · libsu 6.0.0 · WorkManager · Foreground Service |

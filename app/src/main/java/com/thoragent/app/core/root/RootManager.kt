@@ -131,4 +131,16 @@ class RootManager(private val context: Context) {
     fun clearCache() {
         cachedStatus = null
     }
+
+    /**
+     * Buang shell cache yang macet (job timeout tidak selesai): shell
+     * libsu adalah antrean serial, satu job mati memblokir semua perintah
+     * berikutnya ("terminal menjalankan…" selamanya). Shell berikutnya
+     * dibangun segar.
+     */
+    fun invalidateShell(root: Boolean) {
+        val shell = if (root) cachedRootShell else cachedNonRootShell
+        if (root) cachedRootShell = null else cachedNonRootShell = null
+        runCatching { shell?.close() }
+    }
 }

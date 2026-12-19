@@ -80,9 +80,25 @@ fun SettingsScreen(
             item {
                 SettingItemRow(
                     title = "Penyedia AI & model",
-                    subtitle = "OpenRouter, OpenAI, atau komputer lokal",
+                    subtitle = "ThorHub, provider lain, atau custom provider",
                     icon = ThorIconsExtra.SwitchAccess,
                     onClick = { nav.navigate("provider") }
+                )
+            }
+            item {
+                SettingItemRow(
+                    title = "Folder kerja",
+                    subtitle = "Folder HP yang dipakai chat",
+                    icon = ThorIcons.Folder,
+                    onClick = { nav.navigate("files") }
+                )
+            }
+            item {
+                SettingItemRow(
+                    title = "Terminal",
+                    subtitle = "Perintah shell di HP ini",
+                    icon = ThorIcons.Terminal,
+                    onClick = { nav.navigate("terminal") }
                 )
             }
             item {

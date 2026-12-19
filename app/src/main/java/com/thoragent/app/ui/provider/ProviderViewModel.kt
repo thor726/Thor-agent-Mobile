@@ -24,7 +24,11 @@ data class EditState(
     val temperature: Double = ProviderLevels.temperature(ProviderLevels.DEFAULT),
     val maxTokens: Int = ProviderLevels.maxTokens(ProviderLevels.DEFAULT),
     val streaming: Boolean = true,
-    val setDefault: Boolean = true
+    val setDefault: Boolean = true,
+    /** True = custom provider (alamat diisi pengguna); false = preset. */
+    val custom: Boolean = false,
+    /** Label pilihan yang sedang diisi ("ThorHub", "Custom provider", …). */
+    val choiceLabel: String = ""
 )
 
 class ProviderViewModel(app: Application) : AndroidViewModel(app) {
@@ -68,7 +72,10 @@ class ProviderViewModel(app: Application) : AndroidViewModel(app) {
             temperature = ProviderLevels.normalizedTemperature(p.temperature),
             maxTokens = ProviderLevels.normalizedMaxTokens(p.maxTokens),
             streaming = p.streaming,
-            setDefault = p.isDefault
+            setDefault = p.isDefault,
+            custom = com.thoragent.app.core.provider.ModelCatalog.PRESETS
+                .none { it.baseUrl == p.baseUrl },
+            choiceLabel = p.name
         )
         _testResult.value = null
     }
@@ -85,10 +92,25 @@ class ProviderViewModel(app: Application) : AndroidViewModel(app) {
         _edit.value = _edit.value.copy(
             baseUrl = preset.baseUrl,
             model = "",
-            name = _edit.value.name.ifBlank { preset.label }
+            name = preset.label,
+            custom = false,
+            choiceLabel = preset.label
         )
         _testResult.value = null
-        refreshLiveModels()
+        _liveModels.value = emptyList()
+    }
+
+    /** Custom provider: alamat + key milik pengguna, nama otomatis dari host. */
+    fun startCustom() {
+        _edit.value = _edit.value.copy(
+            baseUrl = "",
+            model = "",
+            name = "",
+            custom = true,
+            choiceLabel = "Custom provider"
+        )
+        _testResult.value = null
+        _liveModels.value = emptyList()
     }
 
     /** Ambil daftar model hidup dari endpoint /models provider pada formulir. */
@@ -124,11 +146,14 @@ class ProviderViewModel(app: Application) : AndroidViewModel(app) {
 
     fun save(onDone: () -> Unit) {
         val e = _edit.value
-        if (e.name.isBlank() || e.baseUrl.isBlank() || e.model.isBlank()) return
+        if (e.baseUrl.isBlank() || e.model.isBlank()) return
+        val name = e.name.ifBlank {
+            com.thoragent.app.core.provider.ProviderNames.autoName(e.baseUrl)
+        }
         viewModelScope.launch {
             rt.providers.save(
                 existingId = e.editingId,
-                name = e.name,
+                name = name,
                 baseUrl = e.baseUrl,
                 apiKeyPlain = e.apiKey,
                 model = e.model,

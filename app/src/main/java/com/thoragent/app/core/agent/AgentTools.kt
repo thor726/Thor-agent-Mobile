@@ -502,7 +502,23 @@ class NativeToolRegistry(
 
     // ===================== EKSEKUSI =====================
 
+    /**
+     * Pintu eksekusi tool: TIDAK PERNAH melempar ke chat. Kegagalan apa pun
+     * menjadi hasil JSON {ok:false,error:"…bahasa manusia…"} supaya agent
+     * bisa menjelaskan dan melanjutkan, bukan berhenti dengan toast
+     * kriptik ("kesalahan: i3.d", bug lapangan 2026-12-19).
+     */
     override suspend fun execute(name: String, argsJson: String, cwd: String): String =
+        try {
+            executeInner(name, argsJson, cwd)
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            throw ce
+        } catch (t: Throwable) {
+            val msg = com.thoragent.app.core.diag.FriendlyError.message(t, "Tool $name")
+            "{\"ok\":false,\"error\":${jstr(msg)}}"
+        }
+
+    private suspend fun executeInner(name: String, argsJson: String, cwd: String): String =
         withContext(Dispatchers.IO) {
             val args: JsonObject = runCatching {
                 json.parseToJsonElement(argsJson).jsonObject

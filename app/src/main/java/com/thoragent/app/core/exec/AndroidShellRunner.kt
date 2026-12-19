@@ -1,5 +1,6 @@
 package com.thoragent.app.core.exec
 
+import com.thoragent.app.core.diag.FriendlyError
 import com.thoragent.app.core.root.RootManager
 import com.topjohnwu.superuser.Shell
 import kotlinx.coroutines.Dispatchers
@@ -96,7 +97,8 @@ class AndroidShellRunner(private val rootManager: RootManager) : ExecutionInterf
             if (root) rootManager.rootShell() else rootManager.nonRootShell()
         } catch (e: Exception) {
             return@withContext ExecResult(
-                command, -1, "", "shell ${if (root) "su" else "sh"} tidak tersedia: ${e.message}",
+                command, -1, "",
+                FriendlyError.message(e, "Shell ${if (root) "root" else "biasa"}"),
                 0, "$runnerName${if (root) "(root)" else ""}"
             )
         }
@@ -113,9 +115,18 @@ class AndroidShellRunner(private val rootManager: RootManager) : ExecutionInterf
         val res = try {
             future.get(timeoutSec.toLong() + 5, TimeUnit.SECONDS)
         } catch (e: Exception) {
+            // Job yang timeout WAJIB dibatalkan dan shell-nya dibuang:
+            // antrean libsu serial, job mati membuat semua perintah
+            // berikutnya macet di "menjalankan…" (bug lapangan i3.d).
+            runCatching { future.cancel(true) }
+            rootManager.invalidateShell(root)
+            val timedOut = e is java.util.concurrent.TimeoutException
             return@withContext ExecResult(
-                command, 124, "", "timeout eksekusi: ${e.message}",
-                System.currentTimeMillis() - t0, runnerName, timedOut = true
+                command, if (timedOut) 124 else -1, "",
+                if (timedOut) "Perintah kehabisan waktu (${timeoutSec} detik) dan dihentikan. " +
+                    "Coba perintah yang lebih singkat."
+                else FriendlyError.message(e, "Perintah terminal"),
+                System.currentTimeMillis() - t0, runnerName, timedOut = timedOut
             )
         }
         val sbOut = StringBuilder()

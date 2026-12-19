@@ -12,10 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -28,9 +25,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -48,6 +43,8 @@ import androidx.navigation.NavHostController
 import com.thoragent.app.core.provider.ModelCatalog
 import com.thoragent.app.core.provider.ProviderLevel
 import com.thoragent.app.core.provider.ProviderLevels
+import com.thoragent.app.core.provider.ProviderNames
+import com.thoragent.app.core.provider.ThorHub
 import com.thoragent.app.ui.icons.ThorIcons
 import com.thoragent.app.ui.theme.ThorAmber
 import com.thoragent.app.ui.theme.ThorErr
@@ -55,6 +52,15 @@ import com.thoragent.app.ui.theme.ThorGold
 import com.thoragent.app.ui.theme.ThorOk
 import com.thoragent.app.ui.theme.ThorTextSecondary
 
+/**
+ * Provider — alur sama seperti `thor model` / `thor setup` di Thor Agent:
+ * 1) daftar provider tersimpan, 2) "Tambah provider" → pilih provider
+ * berlabel manusia (ThorHub satu opsi, provider lain bebas, custom
+ * provider eksplisit), 3) isi API key (custom: alamat + key), 4) pilih
+ * model dari daftar live provider itu, 5) Low/Medium/High, Simpan.
+ * Tidak ada lagi formulir teknis (Nama profil/Base URL/Streaming) yang
+ * selalu tampil membingungkan.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProviderScreen(nav: NavHostController) {
@@ -66,23 +72,25 @@ fun ProviderScreen(nav: NavHostController) {
     val liveModels by vm.liveModels.collectAsState()
     val balance by vm.balance.collectAsState()
     val balanceMsg by vm.balanceMsg.collectAsState()
-    var showModelPicker by androidx.compose.runtime.remember {
-        androidx.compose.runtime.mutableStateOf(false)
-    }
+    var step by remember { mutableStateOf(Step.List) }
+    var showModelPicker by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Pengaturan Provider") },
-                navigationIcon = {
-                    IconButton(onClick = { nav.popBackStack() }) {
-                        Icon(ThorIcons.ArrowBack, "Kembali")
-                    }
+                title = {
+                    Text(
+                        when (step) {
+                            Step.List -> "Provider"
+                            Step.Choose -> "Pilih provider"
+                            Step.Form -> edit.choiceLabel.ifBlank { "Provider" }
+                        }
+                    )
                 },
-                actions = {
-                    IconButton(onClick = { vm.newProfile() }) {
-                        Icon(ThorIcons.Add, "Provider baru", tint = ThorGold)
-                    }
+                navigationIcon = {
+                    IconButton(onClick = {
+                        if (step == Step.List) nav.popBackStack() else step = Step.List
+                    }) { Icon(ThorIcons.ArrowBack, "Kembali") }
                 }
             )
         }
@@ -92,221 +100,235 @@ fun ProviderScreen(nav: NavHostController) {
             contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            item {
-                Text(
-                    "ThorHub paling atas, lalu semua provider OpenAI-compatible lain: OpenRouter, OpenAI, " +
-                        "atau server lokal Anda (mis. LM Studio di http://192.168.1.10:1234/v1).",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ThorTextSecondary
-                )
-            }
-            items(profiles, key = { it.id }) { p ->
-                Card(
-                    Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (p.isDefault)
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
-                        else MaterialTheme.colorScheme.surfaceVariant
-                    )
-                ) {
-                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(ThorIcons.Key, null, tint = ThorGold)
-                        Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(p.name, style = MaterialTheme.typography.titleSmall)
-                                if (p.isDefault) {
-                                    Spacer(Modifier.width(6.dp))
-                                    Surface(
-                                        shape = RoundedCornerShape(50),
-                                        color = ThorOk.copy(alpha = 0.15f)
-                                    ) {
-                                        Text(
-                                            "bawaan",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = ThorOk,
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
-                                        )
-                                    }
-                                }
-                            }
+            when (step) {
+                Step.List -> {
+                    item {
+                        Text(
+                            "Provider bebas, kunci milik Anda sendiri. ThorHub cuma satu opsi.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ThorTextSecondary
+                        )
+                    }
+                    if (profiles.isEmpty()) {
+                        item {
                             Text(
-                                "${p.baseUrl} · ${if (p.model.isBlank()) "model belum dipilih!" else p.model}",
-                                style = MaterialTheme.typography.bodySmall, color = ThorTextSecondary
+                                "Belum ada provider. Tambah satu untuk mulai chat.",
+                                style = MaterialTheme.typography.bodyMedium
                             )
-                            Text(
-                                "Kreativitas ${ProviderLevels.temperatureLevel(p.temperature).label} · " +
-                                    "Panjang balasan ${ProviderLevels.maxTokensLevel(p.maxTokens).label} · " +
-                                    if (p.streaming) "streaming" else "non-stream",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = ThorTextSecondary
-                            )
-                        }
-                        if (!p.isDefault) {
-                            IconButton(onClick = { vm.setDefault(p.id) }) {
-                                Icon(ThorIcons.CheckCircle, "Jadikan bawaan", tint = ThorOk)
-                            }
-                        }
-                        IconButton(onClick = { vm.editProfile(p) }) {
-                            Icon(ThorIcons.Edit, "Ubah")
-                        }
-                        IconButton(onClick = { vm.delete(p.id) }) {
-                            Icon(ThorIcons.Delete, "Hapus", tint = ThorErr)
                         }
                     }
-                }
-            }
-            item {
-                Text("Formulir Provider", style = MaterialTheme.typography.titleMedium)
-            }
-            item {
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        // ---- preset cepat (meniru model_setup_flows repo sumber) ----
-                        Text("Preset cepat", style = MaterialTheme.typography.labelMedium, color = ThorTextSecondary)
-                        Row(
-                            Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    items(profiles, key = { it.id }) { p ->
+                        Card(
+                            Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (p.isDefault)
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                                else MaterialTheme.colorScheme.surfaceVariant
+                            )
                         ) {
-                            ModelCatalog.PRESETS.forEach { preset ->
-                                AssistChip(
-                                    onClick = { vm.applyPreset(preset) },
-                                    label = { Text(preset.label) },
-                                    leadingIcon = { Icon(ThorIcons.Cloud, null, Modifier.size(20.dp)) }
-                                )
-                            }
-                        }
-
-                        OutlinedTextField(
-                            value = edit.name,
-                            onValueChange = { v -> vm.updateEdit { it.copy(name = v) } },
-                            label = { Text("Nama profil") },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        OutlinedTextField(
-                            value = edit.baseUrl,
-                            onValueChange = { v -> vm.updateEdit { it.copy(baseUrl = v) } },
-                            label = { Text("Base URL (…/v1)") },
-                            placeholder = { Text("https://openrouter.ai/api/v1") },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        OutlinedTextField(
-                            value = edit.apiKey,
-                            onValueChange = { v -> vm.updateEdit { it.copy(apiKey = v) } },
-                            label = { Text(if (edit.editingId == null) "API Key" else "API Key (kosong = tetap)") },
-                            visualTransformation = PasswordVisualTransformation(),
-                            modifier = Modifier.fillMaxWidth(),
-                            supportingText = {
-                                Text("Disimpan terenkripsi Android Keystore (AES/GCM).")
-                            }
-                        )
-
-                        // ---- model: wajib eksplisit (dari daftar hidup provider) ----
-                        OutlinedTextField(
-                            value = edit.model,
-                            onValueChange = { v -> vm.updateEdit { it.copy(model = v) } },
-                            label = { Text("Model (wajib — dari provider Anda)") },
-                            placeholder = { Text("pilih dari daftar provider…") },
-                            modifier = Modifier.fillMaxWidth(),
-                            trailingIcon = {
-                                IconButton(onClick = {
-                                    vm.refreshLiveModels()
-                                    showModelPicker = true
-                                }) {
-                                    Icon(ThorIcons.AutoAwesome, "Pilih model", tint = ThorGold)
-                                }
-                            },
-                            supportingText = {
-                                Text(
-                                    if (edit.model.isBlank())
-                                        "Belum dipilih — tekan ikon bintang untuk memuat daftar model " +
-                                            "langsung dari base URL Anda (tidak ada default otomatis)."
-                                    else "Model eksplisit \"${edit.model}\" — selalu dipakai apa adanya."
-                                )
-                            }
-                        )
-
-                        if (com.thoragent.app.core.provider.ThorHub.isThorHub(edit.baseUrl)) {
-                            Card(Modifier.fillMaxWidth()) {
-                                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text("Saldo ThorHub", style = MaterialTheme.typography.titleSmall, color = ThorGold)
-                                    balance?.lines()?.forEach { line ->
-                                        Text(line, style = MaterialTheme.typography.bodySmall)
-                                    }
-                                    balanceMsg?.let {
-                                        Text(it, style = MaterialTheme.typography.bodySmall, color = ThorTextSecondary)
-                                    }
-                                    OutlinedButton(onClick = { vm.refreshBalance() }) {
-                                        Text("Lihat Saldo")
+                            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(ThorIcons.Key, null, tint = ThorGold)
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(p.name, style = MaterialTheme.typography.titleSmall)
+                                        if (p.isDefault) {
+                                            Spacer(Modifier.width(6.dp))
+                                            Surface(
+                                                shape = RoundedCornerShape(50),
+                                                color = ThorOk.copy(alpha = 0.15f)
+                                            ) {
+                                                Text(
+                                                    "dipakai",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = ThorOk,
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                                )
+                                            }
+                                        }
                                     }
                                     Text(
-                                        "Top-up: " + com.thoragent.app.core.provider.ThorHub.TOPUP_URL,
+                                        if (p.model.isBlank()) "model belum dipilih" else p.model,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = ThorTextSecondary
+                                    )
+                                    Text(
+                                        ProviderNames.shortUrl(p.baseUrl),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = ThorTextSecondary
                                     )
                                 }
+                                if (!p.isDefault) {
+                                    OutlinedButton(onClick = { vm.setDefault(p.id) }) {
+                                        Text("Pakai")
+                                    }
+                                }
+                                IconButton(onClick = { vm.editProfile(p); step = Step.Form }) {
+                                    Icon(ThorIcons.Edit, "Ubah")
+                                }
+                                IconButton(onClick = { vm.delete(p.id) }) {
+                                    Icon(ThorIcons.Delete, "Hapus", tint = ThorErr)
+                                }
                             }
                         }
+                    }
+                    item {
+                        Button(
+                            onClick = { vm.newProfile(); step = Step.Choose },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Tambah provider") }
+                    }
+                }
 
-                        Text("Kreativitas jawaban", style = MaterialTheme.typography.labelMedium)
+                Step.Choose -> {
+                    item {
                         Text(
-                            "Low tepat dan konsisten, Medium seimbang, High lebih kreatif.",
-                            style = MaterialTheme.typography.labelSmall,
+                            "Pilih providernya. Setelah itu tinggal isi API key dan pilih model.",
+                            style = MaterialTheme.typography.bodySmall,
                             color = ThorTextSecondary
                         )
-                        ProviderLevelPicker(
-                            selected = ProviderLevels.temperatureLevel(edit.temperature),
-                            onPick = { level ->
-                                vm.updateEdit { it.copy(temperature = ProviderLevels.temperature(level)) }
-                            }
-                        )
-                        Text("Panjang balasan", style = MaterialTheme.typography.labelMedium)
-                        Text(
-                            "Low hemat, Medium seimbang, High untuk tugas panjang. " +
-                                "Pilihan ini menjaga balasan tidak membengkak.",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = ThorTextSecondary
-                        )
-                        ProviderLevelPicker(
-                            selected = ProviderLevels.maxTokensLevel(edit.maxTokens),
-                            onPick = { level ->
-                                vm.updateEdit { it.copy(maxTokens = ProviderLevels.maxTokens(level)) }
-                            }
-                        )
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Streaming (SSE)", Modifier.weight(1f))
-                            Switch(
-                                checked = edit.streaming,
-                                onCheckedChange = { b -> vm.updateEdit { it.copy(streaming = b) } }
-                            )
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Jadikan profil bawaan", Modifier.weight(1f))
-                            Switch(
-                                checked = edit.setDefault,
-                                onCheckedChange = { b -> vm.updateEdit { it.copy(setDefault = b) } }
-                            )
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(
-                                onClick = { vm.testConnection() },
-                                enabled = !busy
-                            ) { Text(if (busy) "Menguji…" else "Uji Koneksi") }
-                            Button(
-                                onClick = { vm.save { nav.popBackStack() } },
-                                enabled = edit.name.isNotBlank() && edit.baseUrl.isNotBlank() && edit.model.isNotBlank()
-                            ) { Text("Simpan") }
-                        }
-                        testResult?.let {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    if (it.startsWith("OK")) ThorIcons.CheckCircle else ThorIcons.ErrorOutline,
-                                    null,
-                                    tint = if (it.startsWith("OK")) ThorOk else ThorErr,
-                                    modifier = Modifier.size(16.dp)
+                    }
+                    items(ModelCatalog.PRESETS, key = { it.label }) { preset ->
+                        ChoiceRow(
+                            title = preset.label,
+                            subtitle = ProviderNames.shortUrl(preset.baseUrl)
+                        ) { vm.applyPreset(preset); step = Step.Form }
+                    }
+                    item {
+                        ChoiceRow(
+                            title = "Custom provider",
+                            subtitle = "Alamat server sendiri (URL + API key)"
+                        ) { vm.startCustom(); step = Step.Form }
+                    }
+                }
+
+                Step.Form -> {
+                    item {
+                        Card(Modifier.fillMaxWidth()) {
+                            Column(
+                                Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                if (edit.custom) {
+                                    OutlinedTextField(
+                                        value = edit.baseUrl,
+                                        onValueChange = { v -> vm.updateEdit { it.copy(baseUrl = v, model = "") } },
+                                        label = { Text("Alamat provider (URL)") },
+                                        placeholder = { Text("https://contoh.com/v1") },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                } else {
+                                    Text(
+                                        ProviderNames.shortUrl(edit.baseUrl),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = ThorTextSecondary
+                                    )
+                                }
+                                OutlinedTextField(
+                                    value = edit.apiKey,
+                                    onValueChange = { v -> vm.updateEdit { it.copy(apiKey = v) } },
+                                    label = {
+                                        Text(if (edit.editingId == null) "API key" else "API key (kosong = tetap)")
+                                    },
+                                    visualTransformation = PasswordVisualTransformation(),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    supportingText = {
+                                        Text("Kunci Anda sendiri, disimpan terenkripsi di HP ini.")
+                                    }
                                 )
-                                Spacer(Modifier.width(6.dp))
-                                Text(it, color = if (it.startsWith("OK")) ThorOk else ThorErr, style = MaterialTheme.typography.bodySmall)
+
+                                // Model: pilih dari daftar live provider ini.
+                                Text("Model", style = MaterialTheme.typography.labelMedium)
+                                if (edit.model.isBlank()) {
+                                    Text(
+                                        "Belum dipilih. Muat daftar model dari provider ini lalu pilih satu.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = ThorTextSecondary
+                                    )
+                                } else {
+                                    Text(edit.model, style = MaterialTheme.typography.bodyMedium)
+                                }
+                                OutlinedButton(
+                                    onClick = { vm.refreshLiveModels(); showModelPicker = true },
+                                    enabled = edit.baseUrl.isNotBlank()
+                                ) { Text(if (edit.model.isBlank()) "Pilih model" else "Ganti model") }
+
+                                if (ThorHub.isThorHub(edit.baseUrl)) {
+                                    Card(Modifier.fillMaxWidth()) {
+                                        Column(
+                                            Modifier.padding(12.dp),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Text("Saldo ThorHub", style = MaterialTheme.typography.titleSmall, color = ThorGold)
+                                            balance?.lines()?.forEach { line ->
+                                                Text(line, style = MaterialTheme.typography.bodySmall)
+                                            }
+                                            balanceMsg?.let {
+                                                Text(it, style = MaterialTheme.typography.bodySmall, color = ThorTextSecondary)
+                                            }
+                                            OutlinedButton(onClick = { vm.refreshBalance() }) {
+                                                Text("Lihat saldo")
+                                            }
+                                            Text(
+                                                "Top-up: " + ThorHub.TOPUP_URL,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = ThorTextSecondary
+                                            )
+                                        }
+                                    }
+                                }
+
+                                Text("Kreativitas jawaban", style = MaterialTheme.typography.labelMedium)
+                                Text(
+                                    "Low tepat dan konsisten, Medium seimbang, High lebih kreatif.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = ThorTextSecondary
+                                )
+                                ProviderLevelPicker(
+                                    selected = ProviderLevels.temperatureLevel(edit.temperature),
+                                    onPick = { level ->
+                                        vm.updateEdit { it.copy(temperature = ProviderLevels.temperature(level)) }
+                                    }
+                                )
+                                Text("Panjang balasan", style = MaterialTheme.typography.labelMedium)
+                                Text(
+                                    "Low hemat, Medium seimbang, High untuk tugas panjang.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = ThorTextSecondary
+                                )
+                                ProviderLevelPicker(
+                                    selected = ProviderLevels.maxTokensLevel(edit.maxTokens),
+                                    onPick = { level ->
+                                        vm.updateEdit { it.copy(maxTokens = ProviderLevels.maxTokens(level)) }
+                                    }
+                                )
+
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton(
+                                        onClick = { vm.testConnection() },
+                                        enabled = !busy && edit.baseUrl.isNotBlank()
+                                    ) { Text(if (busy) "Menguji…" else "Uji koneksi") }
+                                    Button(
+                                        onClick = { vm.save { step = Step.List } },
+                                        enabled = edit.baseUrl.isNotBlank() && edit.model.isNotBlank()
+                                    ) { Text("Simpan") }
+                                }
+                                testResult?.let {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            if (it.startsWith("OK")) ThorIcons.CheckCircle else ThorIcons.ErrorOutline,
+                                            null,
+                                            tint = if (it.startsWith("OK")) ThorOk else ThorErr,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            it,
+                                            color = if (it.startsWith("OK")) ThorOk else ThorErr,
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -315,7 +337,6 @@ fun ProviderScreen(nav: NavHostController) {
         }
     }
 
-    // ---- pemilih model dalam formulir ----
     if (showModelPicker) {
         androidx.compose.material3.ModalBottomSheet(onDismissRequest = { showModelPicker = false }) {
             ModelPickerForm(
@@ -329,24 +350,37 @@ fun ProviderScreen(nav: NavHostController) {
     }
 }
 
+private enum class Step { List, Choose, Form }
+
+@Composable
+private fun ChoiceRow(title: String, subtitle: String, onClick: () -> Unit) {
+    Card(Modifier.fillMaxWidth().clickable { onClick() }) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(ThorIcons.Cloud, null, tint = ThorGold)
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleSmall)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = ThorTextSecondary)
+            }
+        }
+    }
+}
+
 @Composable
 private fun ModelPickerForm(
     live: List<String>,
     onPick: (String) -> Unit
 ) {
     Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 20.dp)) {
-        Text("Pilih Model", style = MaterialTheme.typography.titleMedium)
+        Text("Pilih model", style = MaterialTheme.typography.titleMedium)
         Text(
-            "Daftar diambil langsung dari base URL profil ini (GET /models) — " +
-                "semua model di bawah pasti terdaftar di endpoint, jadi tidak mungkin " +
-                "salah model (salah model = penalti saldo terpotong). Tidak ada 'auto'/default.",
+            "Daftar ini diambil langsung dari provider Anda, jadi modelnya pasti ada di sana.",
             style = MaterialTheme.typography.labelSmall, color = ThorTextSecondary
         )
         if (live.isEmpty()) {
             Text(
-                "Daftar model belum termuat. Pastikan base URL & API key sudah benar " +
-                    "lalu tekan ikon bintang lagi untuk memuat ulang, atau ketik nama model " +
-                    "persis seperti di dokumentasi provider Anda.",
+                "Daftar model belum termuat. Periksa alamat dan API key, lalu tutup dan " +
+                    "tekan Pilih model lagi.",
                 style = MaterialTheme.typography.labelSmall,
                 color = ThorAmber,
                 modifier = Modifier.padding(vertical = 10.dp)
@@ -356,42 +390,18 @@ private fun ModelPickerForm(
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            if (live.isNotEmpty()) {
-                item { SectionLabel("Dari provider ini (${live.size})") }
-                items(live.take(200), key = { "l" + it }) { id ->
-                    PickRow(id, "", false, onPick)
+            items(live.take(200), key = { "l" + it }) { id ->
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.fillMaxWidth().clickable { onPick(id) }
+                ) {
+                    Text(
+                        id,
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                    )
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SectionLabel(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.labelLarge,
-        color = ThorGold,
-        modifier = Modifier.padding(top = 10.dp, bottom = 4.dp)
-    )
-}
-
-@Composable
-private fun PickRow(id: String, desc: String, highlight: Boolean, onPick: (String) -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = if (highlight) ThorGold.copy(alpha = 0.10f) else MaterialTheme.colorScheme.surface,
-        modifier = Modifier.fillMaxWidth().clickable { onPick(id) }
-    ) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-            Text(
-                id,
-                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                fontWeight = if (highlight) FontWeight.Bold else FontWeight.Normal,
-                color = if (highlight) ThorGold else MaterialTheme.colorScheme.onSurface
-            )
-            if (desc.isNotBlank()) {
-                Text(desc, style = MaterialTheme.typography.labelSmall, color = ThorTextSecondary, maxLines = 2)
             }
         }
     }

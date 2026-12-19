@@ -1951,7 +1951,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 if (e is kotlinx.coroutines.CancellationException) {
                     _toast.tryEmit("dihentikan pengguna")
                 } else {
-                    _toast.tryEmit("kesalahan: ${e.message}")
+                    _toast.tryEmit(com.thoragent.app.core.diag.FriendlyError.message(e, "Chat"))
                 }
             } finally {
                 streamingText.value = ""

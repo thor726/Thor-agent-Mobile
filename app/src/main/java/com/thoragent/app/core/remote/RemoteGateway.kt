@@ -1,5 +1,9 @@
 package com.thoragent.app.core.remote
 
+import com.thoragent.app.core.push.PushPrefs
+import com.thoragent.app.core.push.PushStatus
+import com.thoragent.app.core.push.pushPairPayload
+import com.thoragent.app.core.push.pushPrefsPayload
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -116,7 +120,54 @@ class RemoteGateway(
             }
         }
 
+    private suspend fun putJson(path: String, payload: JsonObject): JsonObject =
+        withContext(Dispatchers.IO) {
+            val body = payload.toString().toRequestBody("application/json".toMediaType())
+            client.newCall(request(path).put(body).build()).execute().use { resp ->
+                val text = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) throw IllegalStateException("HTTP ${resp.code}: ${text.take(200)}")
+                if (text.isBlank()) JsonObject(emptyMap())
+                else json.parseToJsonElement(text).jsonObject
+            }
+        }
+
+    private suspend fun deleteJson(path: String): JsonObject = withContext(Dispatchers.IO) {
+        client.newCall(request(path).delete().build()).execute().use { resp ->
+            val text = resp.body?.string().orEmpty()
+            if (!resp.isSuccessful) throw IllegalStateException("HTTP ${resp.code}: ${text.take(200)}")
+            if (text.isBlank()) JsonObject(emptyMap())
+            else json.parseToJsonElement(text).jsonObject
+        }
+    }
+
     suspend fun status(): JsonObject = getJson("/api/status")
+
+    // ---- Push FCM tahap 2 (relay Thor; install key tidak pernah ke HP) ----
+
+    /** Daftarkan token FCM HP ini ke gateway untuk diteruskan ke relay. */
+    suspend fun pushPair(
+        fcmToken: String,
+        relayUrl: String,
+        deviceName: String,
+        prefs: PushPrefs
+    ): PushStatus = PushStatus.parse(
+        postJson(
+            "/api/mobile-push/pair",
+            pushPairPayload(fcmToken, relayUrl, deviceName, prefs)
+        )
+    )
+
+    suspend fun pushStatus(): PushStatus =
+        PushStatus.parse(getJson("/api/mobile-push/status"))
+
+    suspend fun pushPrefs(prefs: PushPrefs): JsonObject =
+        putJson("/api/mobile-push/prefs", pushPrefsPayload(prefs))
+
+    /** Minta gateway mengirim wake tes (kind=test) lewat relay. */
+    suspend fun pushTest(): JsonObject =
+        postJson("/api/mobile-push/test", JsonObject(emptyMap()))
+
+    suspend fun pushUnpair(): JsonObject = deleteJson("/api/mobile-push/pair")
 
     suspend fun sessions(limit: Int = 30): List<RemoteSession> {
         val root = getJson("/api/sessions?limit=$limit&order=recent")

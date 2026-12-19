@@ -6,4 +6,6 @@
     <color name="thor_bg">#0D0D10</color>
     <color name="thor_surface">#17171C</color>
     <color name="ic_launcher_background">#0D0D10</color>
+    <!-- Aksen lime ThorHub untuk notifikasi push -->
+    <color name="thor_lime">#A3E635</color>
 </resources>

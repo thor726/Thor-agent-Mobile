@@ -1,6 +1,7 @@
 package com.thoragent.app
 
 import android.Manifest
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -18,11 +19,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.thoragent.app.core.push.ThorPush
 import com.thoragent.app.runtime.ThorRuntime
 import com.thoragent.app.ui.chat.ChatScreen
 import com.thoragent.app.ui.chat.Sidebar
@@ -43,8 +47,12 @@ class MainActivity : ComponentActivity() {
     private val notifPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
+    /** Rute tujuan dari ketukan notifikasi push (mis. tab Komputer). */
+    private var pendingRoute by mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingRoute = intent?.getStringExtra(ThorPush.EXTRA_OPEN_ROUTE)
         // Edge-to-edge eksplisit: IME & system bar ditangani Compose (imePadding),
         // sehingga composer TIDAK tenggelam di balik keyboard (Android 15+).
         enableEdgeToEdge()
@@ -57,9 +65,25 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        pendingRoute = intent.getStringExtra(ThorPush.EXTRA_OPEN_ROUTE)
+    }
+
     @Composable
     private fun ThorApp() {
         val nav = rememberNavController()
+        // Ketuk notifikasi push -> buka tab Komputer.
+        LaunchedEffect(pendingRoute) {
+            if (pendingRoute == ThorPush.ROUTE_REMOTE) {
+                nav.navigate(ThorRoute.Remote.path) {
+                    popUpTo(ThorRoute.Chat.path)
+                    launchSingleTop = true
+                }
+                pendingRoute = null
+            }
+        }
         val scope = rememberCoroutineScope()
         val drawer = rememberDrawerState(initialValue = DrawerValue.Closed)
         // ViewModel Chat level-AKTIVITAS: satu instance dipakai Sidebar di

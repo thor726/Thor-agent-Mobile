@@ -6,7 +6,7 @@ OpenAI-compatible lain tetap bisa), daftar model diambil live dari
 provider terpilih, saldo ThorHub terbaca di Pengaturan Provider, tema
 hitam aksen lime ala ThorHub.
 
-**Versi 0.12.0-thor-mobile.** Unduh APK dari
+**Versi 0.13.0-thor-mobile.** Unduh APK dari
 [Releases](https://github.com/thor726/Thor-agent-Mobile/releases),
 pasang (izinkan sideload bila diminta), buka Pengaturan Provider,
 pilih preset ThorHub, isi API key ThorHub milikmu sendiri (tersimpan
@@ -19,8 +19,23 @@ masukkan alamat gateway (LAN/Tailscale, port bawaan 9120) + token sesi,
 atau tempel kode `thor://pair?url=...&token=...`. Dari HP bisa melihat
 sesi di komputer, chat remote streaming, dan mengganti model/provider
 yang diatur di komputer (provider bebas, ThorHub satu opsi). Token
-tersimpan terenkripsi Keystore. Batas jujur: belum ada notifikasi push
-relay dan belum scan kamera QR — itu tahap berikutnya.
+tersimpan terenkripsi Keystore. Batas jujur: belum scan kamera QR.
+
+**Notifikasi push (v0.13.0)** — di tab Komputer ada kartu Notifikasi
+push: aktifkan push di HP ini (token FCM didaftarkan ke gateway, lalu
+gateway mendaftarkannya ke relay Thor, default
+`https://relay.thoragent.web.id` dan bisa diganti), atur preferensi
+pesan selesai / tugas terjadwal, kirim tes, atau putuskan pairing.
+Wake dari relay hanya membawa `{kind, session_id}` tanpa isi pesan,
+jadi notifikasi selalu generik ("Thor — ada pesan baru") dan ketukan
+membuka tab Komputer; isi diambil langsung dari gateway. **Batas
+jujur:** push hanya bekerja bila build memuat `app/google-services.json`
+dari project Firebase pemilik (package `com.thoragent.app`; daftarkan
+juga `com.thoragent.app.debug` bila ingin menguji dari build debug)
+dan relay di alamat tersebut hidup. Tanpa file itu aplikasi tetap
+jalan normal dan status di kartu jujur "menunggu google-services.json"
+— plugin google-services hanya diterapkan bila file-nya ada, jadi
+build tanpa file tetap hijau.
 
 ---
 
@@ -53,7 +68,7 @@ relay dan belum scan kamera QR — itu tahap berikutnya.
 | | |
 |---|---|
 | Paket | `com.thoragent.app` (debug: `.debug`) |
-| Versi | 0.12.0-thor-mobile |
+| Versi | 0.13.0-thor-mobile |
 | Bahasa UI | Indonesia |
 | minSdk / targetSdk | 29 (Android 10) / 36 (Android 16) |
 | Stack | Kotlin · Jetpack Compose (Material 3) · Coroutines/Flow · Room · DataStore · OkHttp SSE · libsu 6.0.0 · WorkManager · Foreground Service |

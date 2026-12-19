@@ -5,4 +5,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose") version "2.1.21" apply false
     id("org.jetbrains.kotlin.plugin.serialization") version "2.1.21" apply false
     id("com.google.devtools.ksp") version "2.1.21-2.0.1" apply false
+    // Push FCM tahap 2: plugin hanya diterapkan di :app bila
+    // app/google-services.json ada (lihat app/build.gradle.kts).
+    id("com.google.gms.google-services") version "4.4.2" apply false
 }

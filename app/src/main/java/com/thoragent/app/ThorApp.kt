@@ -8,6 +8,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.thoragent.app.core.diag.CrashLogger
+import com.thoragent.app.core.push.ThorPush
 import com.thoragent.app.core.service.AgentWorker
 import com.thoragent.app.runtime.ThorRuntime
 import java.util.concurrent.TimeUnit
@@ -23,6 +24,8 @@ class ThorApp : Application() {
         CrashLogger.install(this)
         runtime = ThorRuntime(this)
         createNotificationChannel()
+        // Kanal push dibuat sejak awal supaya wake FCM pertama langsung tampil.
+        ThorPush.ensureChannel(this)
         scheduleKeepAlive()
     }
 

@@ -8,6 +8,25 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+// Push FCM tahap 2: google-services HANYA bila app/google-services.json
+// ada (diunduh pemilik dari project Firebase-nya). Tanpa file itu build
+// tetap hijau dan kode FCM defensif: UI jujur "menunggu
+// google-services.json", aplikasi jalan normal tanpa push.
+val googleServicesFile = file("google-services.json")
+if (googleServicesFile.exists()) {
+    apply(plugin = "com.google.gms.google-services")
+    // Debug memakai applicationIdSuffix .debug. Bila json hanya memuat
+    // client com.thoragent.app (rilis), jangan gagalkan build debug:
+    // lewati proses google-services varian debug (push nonaktif di debug,
+    // status UI tetap jujur). Daftarkan juga com.thoragent.app.debug di
+    // Firebase bila push ingin diuji dari build debug.
+    val googleServicesText = googleServicesFile.readText()
+    if (!googleServicesText.contains("com.thoragent.app.debug")) {
+        tasks.matching { it.name == "processDebugGoogleServices" }
+            .configureEach { enabled = false }
+    }
+}
+
 android {
     namespace = "com.thoragent.app"
     compileSdk = 36
@@ -16,8 +35,8 @@ android {
         applicationId = "com.thoragent.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 15
-        versionName = "0.12.0-thor-mobile"
+        versionCode = 16
+        versionName = "0.13.0-thor-mobile"
     }
 
     // Kunci rilis dibaca dari keystore.properties (TIDAK di-commit). Kalau berkas
@@ -124,6 +143,10 @@ dependencies {
 
     // libsu (akses root on-demand: Shell.Builder, isAppGrantedSu, CallbackList)
     implementation("com.github.topjohnwu.libsu:core:6.0.0")
+
+    // Push FCM tahap 2 (relay Thor). Tanpa google-services.json dependensi
+    // ini tetap aman: FirebaseApp tidak terkonfigurasi dan kode defensif.
+    implementation("com.google.firebase:firebase-messaging:24.1.2")
 
     // Unit test (JVM): SSE parser + loop agen
     testImplementation("junit:junit:4.13.2")

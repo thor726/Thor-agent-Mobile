@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "806517230896",
+    "project_id": "thor-mobile-3e33e",
+    "storage_bucket": "thor-mobile-3e33e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:806517230896:android:aa31c40c22f25eb5e9ccf5",
+        "android_client_info": {
+          "package_name": "com.thoragent.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBck4PLETgHxe8ouLeOpdzOpN8bmGCZJWw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

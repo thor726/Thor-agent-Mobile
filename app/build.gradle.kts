@@ -147,6 +147,10 @@ dependencies {
     // Push FCM tahap 2 (relay Thor). Tanpa google-services.json dependensi
     // ini tetap aman: FirebaseApp tidak terkonfigurasi dan kode defensif.
     implementation("com.google.firebase:firebase-messaging:24.1.2")
+    // Firebase/Play services membawa Fragment 1.1.0 lama; lint fatal
+    // InvalidFragmentVersionForActivityResult menolaknya untuk API
+    // ActivityResult (izin notifikasi). Pin Fragment baru langsung.
+    implementation("androidx.fragment:fragment-ktx:1.8.9")
 
     // Unit test (JVM): SSE parser + loop agen
     testImplementation("junit:junit:4.13.2")
